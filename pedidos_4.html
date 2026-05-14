@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recoleta al Fallo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0e0e0e;--surface:#1a1a1a;--border:#2e2e2e;--accent:#c8f135;--accent-dim:#9ab82a;--text:#f0f0f0;--muted:#888;--danger:#ff4d4d;--mono:"DM Mono",monospace;--sans:"Syne",sans-serif}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 4rem}
+header{width:100%;max-width:560px;display:flex;align-items:baseline;gap:12px;margin-bottom:2rem}
+.logo{font-size:1.1rem;font-weight:700;color:var(--accent)}
+.logo-sub{font-size:.75rem;color:var(--muted);font-family:var(--mono);letter-spacing:.05em}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.75rem;width:100%;max-width:560px}
+.lbl{font-family:var(--mono);font-size:.65rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:.75rem}
+textarea{width:100%;background:#111;border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--sans);font-size:1rem;padding:1rem;resize:none;outline:none;transition:border-color .2s;line-height:1.6}
+textarea:focus{border-color:var(--accent)}
+textarea::placeholder{color:#444}
+.btn-p{width:100%;margin-top:1rem;padding:.9rem;background:var(--accent);color:#0e0e0e;border:none;border-radius:10px;font-family:var(--sans);font-size:.95rem;font-weight:700;cursor:pointer;transition:background .2s,transform .1s}
+.btn-p:hover{background:#d4f550}
+.btn-p:active{transform:scale(.98)}
+.btn-p:disabled{background:#2e2e2e;color:var(--muted);cursor:not-allowed}
+.btn-o{width:100%;margin-top:1.25rem;padding:.9rem;background:transparent;color:var(--accent);border:1.5px solid var(--accent);border-radius:10px;font-family:var(--sans);font-size:.95rem;font-weight:700;cursor:pointer;transition:background .2s,color .2s,transform .1s}
+.btn-o:hover{background:var(--accent);color:#0e0e0e}
+.btn-o:active{transform:scale(.98)}
+.btn-o:disabled{opacity:.3;cursor:not-allowed}
+hr{border:none;border-top:1px solid var(--border);margin:1.25rem 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.field{display:flex;flex-direction:column;gap:.4rem}
+.field.full{grid-column:1/-1}
+.field label{font-family:var(--mono);font-size:.65rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.field input,.field select{background:#111;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--sans);font-size:.9rem;padding:.6rem .8rem;outline:none;transition:border-color .2s;width:100%}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+select option{background:#1a1a1a}
+.status{margin-top:1rem;padding:.75rem 1rem;border-radius:8px;font-family:var(--mono);font-size:.8rem;display:none}
+.status.loading{display:block;background:#1e1e1e;border:1px solid var(--border);color:var(--muted)}
+.status.success{display:block;background:#1a2200;border:1px solid var(--accent-dim);color:var(--accent)}
+.status.error{display:block;background:#220000;border:1px solid var(--danger);color:var(--danger)}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.preview{display:none}
+.preview.visible{display:block}
+.prow{display:grid;grid-template-columns:1fr 70px 32px;gap:.5rem;align-items:center;margin-bottom:.5rem}
+.btn-rm{background:none;border:1px solid #333;border-radius:6px;color:var(--muted);cursor:pointer;font-size:.85rem;padding:.4rem;transition:border-color .2s,color .2s;line-height:1}
+.btn-rm:hover{border-color:var(--danger);color:var(--danger)}
+.btn-add{background:none;border:1px dashed var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:.75rem;padding:.5rem;width:100%;margin-top:.25rem;transition:border-color .2s,color .2s;letter-spacing:.05em}
+.btn-add:hover{border-color:var(--accent);color:var(--accent)}
+.cfg-link{font-family:var(--mono);font-size:.65rem;color:var(--muted);text-align:center;margin-top:1.5rem;cursor:pointer;letter-spacing:.05em}
+.cfg-link:hover{color:var(--text)}
+.cfg-panel{display:none;margin-top:.75rem}
+.cfg-panel.visible{display:block}
+.fhide{display:none}
+.fhide.visible{display:flex}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">Recoleta al Fallo</span>
+  <span class="logo-sub">// carga de pedidos</span>
+</header>
+
+<div class="card">
+  <div class="lbl">Describí el pedido</div>
+  <textarea id="inp" rows="4" placeholder="Ej: Bautista Jauregui compro 2 creatinas star 300g neutro, paga por transferencia, retira hoy a las 18hs, stock de Bauti"></textarea>
+  <button class="btn-p" id="btn-int" onclick="interpretar()">Interpretar con IA →</button>
+  <div class="status" id="status"></div>
+</div>
+
+<div class="card preview" id="preview" style="margin-top:1rem">
+  <div class="lbl">Revisar antes de confirmar</div>
+  <hr style="margin-top:.5rem">
+  <div class="grid">
+    <div class="field full"><label>Cliente</label><input type="text" id="f-cli"></div>
+    <div class="field full">
+      <label>Productos</label>
+      <div id="plist"></div>
+      <button class="btn-add" onclick="addProd()">+ agregar producto</button>
+    </div>
+    <div class="field"><label>Vendedor (Stock)</label>
+      <select id="f-vend">
+        <option value="Bauti">Bauti</option>
+        <option value="Martin">Martin</option>
+        <option value="Olavarria">Olavarria</option>
+      </select>
+    </div>
+    <div class="field"><label>Medio de Pago</label>
+      <select id="f-mp" onchange="onMP()">
+        <option value="Transferencia">Transferencia</option>
+        <option value="Efectivo">Efectivo</option>
+        <option value="Pendiente MP">Pendiente MP</option>
+        <option value="Pendiente TN">Pendiente TN</option>
+        <option value="Transferido MP">Transferido MP</option>
+        <option value="Transferido TN">Transferido TN</option>
+      </select>
+    </div>
+    <div class="field"><label>Estado de Entrega</label>
+      <select id="f-est">
+        <option value="Pendiente">Pendiente</option>
+        <option value="Entregado">Entregado</option>
+      </select>
+    </div>
+    <div class="field fhide" id="f-disp-wrap">
+      <label>Disponible Transferir</label>
+      <input type="text" id="f-disp" placeholder="ej: 5/26/2026 9:04">
+    </div>
+    <div class="field full"><label>Comentarios</label><input type="text" id="f-com" placeholder="Opcional"></div>
+  </div>
+  <button class="btn-o" id="btn-conf" onclick="confirmar()">Confirmar y cargar en planilla ✓</button>
+</div>
+
+<div class="cfg-link" onclick="document.getElementById('cfg').classList.toggle('visible')">⚙ configuracion</div>
+<div class="cfg-panel" id="cfg">
+  <div class="card">
+    <div class="field"><label>API Key de Anthropic</label><input type="password" id="api-key" placeholder="sk-ant-..."></div>
+    <button class="btn-p" style="margin-top:.75rem" onclick="saveKey()">Guardar</button>
+  </div>
+</div>
+
+<datalist id="dl"></datalist>
+
+<script>
+const WEB = "https://script.google.com/macros/s/AKfycbwRo1-x1Sfn69DbtYjRZ934tpL5ZeCkOMgpKuSJ88T4qGHoDYHENN65JyTRHh-k-Rlg/exec";
+const PRODS = ["BSN - CREATINA 309GC","CELLUCOR - C4","CRUDDA - ARANDANO Y NUEZ - BARRA PROTEICA X 40 GR X 10 UNIDADES","CRUDDA - AVELLANA Y CHOCOLATE - BARRA PROTEICA X 40 GR X 10 UNIDADES","CRUDDA - BANANA TOFFEE - BARRA PROTEICA X 40 GR X 10 UNIDADES","CRUDDA - BROWNIE - BARRA PROTEICA X 40 GR X 10 UNIDADES","CRUDDA - COCO CHOCOLATE - BARRA PROTEICA X 40 GR X 10 UNIDADES","CRUDDA - PEANUT CARAMEL BARRA PROTEICA X 40 GR X 10 UNIDADES","ENA - 100% WHEY SABOR CHOCOLATE 2LB","ENA - 100% WHEY SABOR FRUTILLA 2LB","ENA - 100% WHEY SABOR VAINILLA 2LB","ENA - Citrato de magnesio","ENA - CITRATO DE MAGNESIO LEMONADE","ENA - COLAGENO SPORT NARANJA 413 G","ENA - COLAGENO SPORT FRUIT PUNCH 413 G","ENA - CREATINA + ELECTROLITOS BLUE LEMONADE","ENA - CREATINA + ELECTROLITOS PINK LEMONADE","ENA - CREATINA MICRONIZADA 300 GR NARANJA","ENA - CREATINA MICRONIZADA 300 GR NEUTRA","ENA - Creatina MICRONIZADA 300- GR Fruit Punch","ENA - CREATINA MICRONIZADA SABOR NEUTRO 1KG","ENA - CREATINA MONOHIDRATO CREAPURE 200G","ENA - FISH OIL 60 CAPS","ENA - ISOPROT - VAINILLA CARAMEL","ENA - MULTIVITAMINICO 60 CAPS","ENA - PROTEIN BAR BANANA BR 16 U CT","ENA - PROTEIN BAR CHOCO BR 16 U CT","ENA - PROTEIN BAR COCO + DDL 16 U CT","ENA - PROTEIN BAR FRUTILLA BR 16 U CT","ENA - PROTEINA TRUE MADE BANANA 930G","ENA - PROTEINA TRUE MADE C&C 930G","ENA - PROTEINA TRUE MADE CHOCOLATE 930G","ENA - PROTEINA TRUE MADE FRUTILLA 930G","ENA - PROTEINA TRUE MADE VAINILLA 930G","ENA - SHAKER","ENA - SHAKER PLUS (CON COMPARTIMIENTOS)","ENA - ULTRA MASS BIG SIZE VAINILLA 3KG","ENA - ULTRA MASS VAINILLA 1500 GRS","ENA - ZMA","GENTECH - CREATINA MONOHIDRATO AFA KOSHER 250 G","GENTECH - SHAKER AZUL","GENTECH - SHAKER ROSA","GOLD - 100% WHEY PROTEIN CHOCOLATE 910 GRS","GOLD - 100% WHEY PROTEIN FRUTILLA 910 GRS","GOLD - 100% WHEY PROTEIN VA 910 GRS","GOLD - CREATINA 300G","GOLD - OMEGA 3","GOLD - SHAKER (BLANCO) GOLD NUTRITION CON COMPARTIMENTO","GOLD - SHAKER (BLANCO) SIMPLE","GOLD - SHAKER (NEGRO) GOLD NUTRITION CON COMPARTIMENTO","GOLD - SHAKER (NEGRO) SIMPLE","GOLD - VEGETAL PROTEIN CHOCOLATE","GRANGER - COOKIES PROTEICAS CHIPS CHOCOLATE","GRANGER - Cupcakes Proteicos","GRANGER - OMELETTES PROTEICOS JAMON Y QUESO","GRANGER - PANCAKES KETO VA","GRANGER - PANCAKES PROTEICOS CH","GRANGER - Pancakes Proteicos Queso","GRANGER - PANCAKES PROTEICOS VA","GRANGER - Pancakes Proteicos Vegan","INNOVANATURALS - OMEGA 3 MAX 60 CAPS","INTEGRA - BARRITAS PROTEICAS MANI & ARAND X 10","INTEGRA - GRANOLA PROTEICA MANI 250G","LABS NUTRITION - BISGLICINATO DE MAGNESIO","MERVICKLAB - BARRA PROTEICA X 12 BANANA","MERVICKLAB - BARRA PROTEICA X 12 CHOCOLATE","MERVICKLAB - GEL ENERGETICO X 12 40G FRUTOS ROJOS","MERVICKLAB - GEL ENERGETICO X 12 40G LIMON","MERVICKLAB - GEL ENERGETICO X 12 40G MANZANA","MERVICKLAB - GEL ENERGETICO X 12 40G NARANJA","MERVICKLAB - GEL RACE X 12 40G FRUTOS ROJOS","MERVICKLAB - GEL RACE X 12 40G MANZANA","MERVICKLAB - SPORT DRINK NARANJA","MERVICKLAB - SPORT DRINK POMELO","MUECAS - CACAO Y AVELLANA - BARRA X 45 GR X 16 UNIDADES","MY PROTEIN - CREATINA 250G","MY PROTEIN - PROTEINA VAINILLA 1KG","NATURAL WHEY - ASHWAGANDHA 100G","OPTIMUM NUTRITION - CREATINA 300G","OPTIMUM NUTRITION - PROTEINA CHOCOLATE 1.5 Lb","OPTIMUM NUTRITION - PROTEINA FRUTILLA1.5 Lb","OPTIMUM NUTRITION - PROTEINA VAINILLA 1.5 Lb","STAR - ALLINONE VIT X 60 COMP","STAR - BCAA 2000","STAR - BETAALANINA X 300 GRS","STAR - CAFEINA 200 MG","STAR - CAJA MAGNESIO FR ROJOS 500 GR","STAR - CAJA MAGNESIO SIN SABOR 500 GR","STAR - CLA1000 X 90 CAPS","STAR - COLLAGEN 210 Gr FRUTOS ROJOS","STAR - COLLAGEN 210 Gr LIMON","STAR - COLLAGEN PLUS LIMON 360GR","STAR - COLLAGEN SPORT NARANJA 360 GR","STAR - CREA MONO dpk X 300 Gr","STAR - CREA MONO EEUU X 1 Kg","STAR - CREATINA 300Gr Frutos Rojos","STAR - CREATINA 500G","STAR - EAAs ESSENTIAL AMINOS 360 G","STAR - HMB X 180 CAPS","STAR - HYDROPLUS ENDURANCE BLUE RAZ 700 GR","STAR - JUST PLANT P. X 2 LB","STAR - JUST WHEY X 2 LB","STAR - K2D3 60 CAPS","STAR - L-ARGUININA GH X 150 Gr","STAR - L-GLUTAMINE 300 GR","STAR - MAGNESIO 500 60 CAPS","STAR - MTOR BCAA F. BLUE RAZ. 270G","STAR - MTOR BCAA F. G. LEM. 270G","STAR - MTOR BCAA F. GRAPE. 270G","STAR - MTOR BCAA F. PUNC. 270G","STAR - MTOR BCAA F. STR. 270G","STAR - MTOR BCAA F. WATER. 270G","STAR - MUTANT MASS C&C X 1.5Kg","STAR - MUTANT MASS CH X 1.5Kg","STAR - MUTANT MASS FRX 1.5Kg","STAR - MUTANT MASS VA X 1.5Kg","STAR - OMEGA3 X 60 CAPS","STAR - P3D RIPP LEMONADE X 315 GR","STAR - P3D RIPP STRAWBERRY - LEMON X 315 GR","STAR - PUMPV8 GRAPE X 285G","STAR - PUMPV8 W ACAI X 285G","STAR - PUMPV8 W LIMON (CITRUS) X 285G","STAR - PUMPV8 W MWLON X 285G","STAR - RESVERATROL 500 X 60 CAPS.","STAR - THERMO FUEL MAX","STAR - TNT-DYNAMITE ACAI POWER 240 GRS","STAR - TNT-DYNAMITE BLUE RAZ 240GRS","STAR - TNT-DYNAMITE CITRUS SLUSH 240 GRS","STAR - TNT-DYNAMITE GRAPE ATTACK 240 GRS","STAR - VITAMINA C","STAR - WHEY PR BA X 2LB","STAR - WHEY PR C&C X 2LB","STAR - WHEY PR CH X 2LB","STAR - WHEY PR FR X 2LB","STAR - WHEY PR VA X 2LB","STAR - ZIPPER PACK WHEY PR BA X 3KG","STAR - ZIPPER PACK WHEY PR C&C X 3KG","STAR - ZIPPER PACK WHEY PR CH X 3KG","STAR - ZIPPER PACK WHEY PR FR X 3KG","STAR - ZIPPER PACK WHEY PR VA X 3KG","ONE FIT - CREATINA 200G","ONE FIT - PROTEINA CHOCOLATE","ONE FIT - PROTEINA VAINILLA","STAR - ZMA 90 CAPS"];
+
+let prods = [];
+
+function saveKey(){const k=document.getElementById("api-key").value.trim();if(k){localStorage.setItem("ak",k);setStatus("success","API key guardada");setTimeout(()=>document.getElementById("cfg").classList.remove("visible"),1000)}}
+function getKey(){return localStorage.getItem("ak")||""}
+function setStatus(t,m){const e=document.getElementById("status");e.className="status "+t;e.innerHTML=t==="loading"?`<span class="spinner"></span>${m}`:m}
+function onMP(){const mp=document.getElementById("f-mp").value;const w=document.getElementById("f-disp-wrap");if(mp==="Pendiente MP"||mp==="Pendiente TN"){w.classList.add("visible")}else{w.classList.remove("visible");document.getElementById("f-disp").value=""}}
+function renderProds(){const l=document.getElementById("plist");l.innerHTML="";prods.forEach((p,i)=>{const r=document.createElement("div");r.className="prow";r.innerHTML=`<input type="text" list="dl" value="${p.nombre}" oninput="prods[${i}].nombre=this.value" placeholder="Producto"><input type="number" value="${p.cantidad}" min="1" oninput="prods[${i}].cantidad=parseInt(this.value)||1" style="text-align:center"><button class="btn-rm" onclick="rmProd(${i})">x</button>`;l.appendChild(r)})}
+function addProd(){prods.push({nombre:"",cantidad:1});renderProds()}
+function rmProd(i){prods.splice(i,1);renderProds()}
+
+async function interpretar(){
+  const txt=document.getElementById("inp").value.trim();
+  if(!txt)return;
+  const key=getKey();
+  if(!key){setStatus("error","Primero guarda tu API key en configuracion");return}
+  document.getElementById("btn-int").disabled=true;
+  setStatus("loading","Interpretando pedido...");
+  document.getElementById("preview").classList.remove("visible");
+  const prompt=`Sos asistente de una tienda de suplementos. Analizá este pedido y devolvé SOLO JSON valido sin markdown.
+
+Productos disponibles:
+${PRODS.join("\n")}
+
+Reglas:
+- cliente: nombre completo
+- productos: array [{nombre: exacto de la lista, cantidad: numero}]. Busca el mas similar.
+- vendedor: Bauti, Martin o Olavarria. Si dice "stock de X" usar X. Default Bauti.
+- medioPago: Transferencia, Efectivo, Pendiente MP, Pendiente TN, Transferido MP, Transferido TN. Default Transferencia.
+- estadoEntrega: Pendiente siempre, salvo que digan entregado -> Entregado.
+- disponibleTransferir: solo si medioPago es Pendiente MP o Pendiente TN Y mencionan fecha acreditacion. Formato M/D/YYYY H:MM. Si no -> "".
+- comentarios: horario retiro, direccion, etc.
+
+Texto: "${txt}"
+JSON:`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:600,messages:[{role:"user",content:prompt}]})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error?.message||"Error API");
+    let text=data.content[0].text.trim().replace(/```json/gi,"").replace(/```/g,"").trim();
+    const p=JSON.parse(text);
+    document.getElementById("f-cli").value=p.cliente||"";
+    document.getElementById("f-vend").value=p.vendedor||"Bauti";
+    document.getElementById("f-mp").value=p.medioPago||"Transferencia";
+    document.getElementById("f-est").value=p.estadoEntrega||"Pendiente";
+    document.getElementById("f-com").value=p.comentarios||"";
+    document.getElementById("f-disp").value=p.disponibleTransferir||"";
+    prods=p.productos||[];
+    renderProds();onMP();
+    document.getElementById("preview").classList.add("visible");
+    setStatus("success","Pedido interpretado. Revisa y confirma.");
+  }catch(err){setStatus("error","Error: "+err.message)}
+  document.getElementById("btn-int").disabled=false;
+}
+
+async function confirmar(){
+  const cli=document.getElementById("f-cli").value.trim();
+  if(!cli||prods.length===0){setStatus("error","Falta cliente o productos");return}
+  document.getElementById("btn-conf").disabled=true;
+  setStatus("loading","Cargando en la planilla...");
+  const vend=document.getElementById("f-vend").value;
+  const mp=document.getElementById("f-mp").value;
+  const est=document.getElementById("f-est").value;
+  const disp=document.getElementById("f-disp").value;
+  const com=document.getElementById("f-com").value;
+  const filas=prods.map(p=>({cliente:cli,producto:p.nombre,cantidad:p.cantidad,vendedor:vend,medioPago:mp,estadoEntrega:est,disponibleTransferir:disp,comentarios:com}));
+  let err=0;
+  for(const f of filas){try{const r=await fetch(WEB,{method:"POST",body:JSON.stringify(f)});const d=await r.json();if(!d.ok)err++}catch{err++}}
+  if(err===0){setStatus("success",`Listo! ${filas.length} fila${filas.length>1?"s":""} cargada${filas.length>1?"s":""}`);document.getElementById("inp").value="";document.getElementById("preview").classList.remove("visible");prods=[]}
+  else{setStatus("error",`${err} error${err>1?"es":""} al cargar. Verifica la planilla.`)}
+  document.getElementById("btn-conf").disabled=false;
+}
+
+window.onload=()=>{
+  const k=localStorage.getItem("ak");if(k)document.getElementById("api-key").value=k;
+  const dl=document.getElementById("dl");
+  PRODS.forEach(p=>{const o=document.createElement("option");o.value=p;dl.appendChild(o)});
+};
+</script>
+</body>
+</html>
